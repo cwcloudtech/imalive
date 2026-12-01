@@ -12,7 +12,7 @@ Let your machines sing like Céline Dion `I'm alive!`.
     <img src="./img/celine.jpeg"/>
 </p>
 
-Just a dummy healthcheck api and metric exporter for your nodes, written in Go (since `5.0.0`, it was previously a Python / FastAPI app: the endpoints, payloads, environment variables and configuration files are unchanged). It's also supported by [comwork cloud](https://doc.cloud.comwork.io/docs/tutorials/imalive).
+Just a dummy healthcheck api and metric exporter for your nodes, written in Go (since `5.0.0`, it was previously a Python / FastAPI app: the endpoints, payloads, environment variables and configuration files are unchanged). It's also supported by [CWCloud](https://www.cwcloud.tech/docs/tutorials/observability/imalive).
 
 It provide a http/restful endpoint that you can use as a healthcheck rule to your loadbalancer and also publish a heartbit in stdout (usefull if you collect it in a log/alerting management system such as elasticstack).
 

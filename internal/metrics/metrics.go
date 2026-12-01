@@ -9,9 +9,11 @@ package metrics
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"net/http"
 	"strconv"
+	"strings"
 	"sync"
 	"time"
 
@@ -25,6 +27,7 @@ import (
 	"go.opentelemetry.io/otel/exporters/otlp/otlpmetric/otlpmetrichttp"
 	otelprometheus "go.opentelemetry.io/otel/exporters/prometheus"
 	"go.opentelemetry.io/otel/metric"
+	"go.opentelemetry.io/otel/metric/noop"
 	sdkmetric "go.opentelemetry.io/otel/sdk/metric"
 
 	"imalive/internal/telemetry"
@@ -65,12 +68,32 @@ var (
 	ManifestCounter = counter("manifest_api_counter", "Manifest API counter")
 	MetricsCounter  = counter("metrics_api_counter", "Metrics API counter")
 
-	httpRequests, _ = meter().Int64Counter("imalive_imalive_http_requests",
-		metric.WithDescription("Total number of requests by method, status and handler."))
-	httpDuration, _ = meter().Float64Histogram("imalive_imalive_http_request_duration",
-		metric.WithDescription("Latency of the requests by handler and method."),
-		metric.WithUnit("s"),
-		metric.WithExplicitBucketBoundaries(0.01, 0.025, 0.05, 0.075, 0.1, 0.25, 0.5, 0.75, 1, 2.5, 5, 10, 30, 60))
+	// The HTTP metrics of prometheus-fastapi-instrumentator (namespace and
+	// subsystem "imalive"), kept identical (names, labels, buckets, summaries)
+	// so the existing Grafana dashboards keep working. Like in the Python
+	// version they're Prometheus-only (not pushed through OTLP).
+	httpRequests = prometheus.NewCounterVec(prometheus.CounterOpts{
+		Namespace: "imalive", Subsystem: "imalive", Name: "http_requests_total",
+		Help: "Total number of requests by method, status and handler.",
+	}, []string{"method", "status", "handler"})
+	httpRequestSize = prometheus.NewSummaryVec(prometheus.SummaryOpts{
+		Namespace: "imalive", Subsystem: "imalive", Name: "http_request_size_bytes",
+		Help: "Content length of incoming requests by handler. Only value of header is respected. Otherwise ignored. No percentile calculated. ",
+	}, []string{"handler"})
+	httpResponseSize = prometheus.NewSummaryVec(prometheus.SummaryOpts{
+		Namespace: "imalive", Subsystem: "imalive", Name: "http_response_size_bytes",
+		Help: "Content length of outgoing responses by handler. Only value of header is respected. Otherwise ignored. No percentile calculated. ",
+	}, []string{"handler"})
+	httpDurationHighr = prometheus.NewHistogram(prometheus.HistogramOpts{
+		Namespace: "imalive", Subsystem: "imalive", Name: "http_request_duration_highr_seconds",
+		Help:    "Latency with many buckets but no API specific labels. Made for more accurate percentile calculations. ",
+		Buckets: []float64{0.01, 0.025, 0.05, 0.075, 0.1, 0.25, 0.5, 0.75, 1, 1.5, 2, 2.5, 3, 3.5, 4, 4.5, 5, 7.5, 10, 30, 60},
+	})
+	httpDuration = prometheus.NewHistogramVec(prometheus.HistogramOpts{
+		Namespace: "imalive", Subsystem: "imalive", Name: "http_request_duration_seconds",
+		Help:    "Latency with only few buckets by handler. Made to be only used if aggregation by handler is important. ",
+		Buckets: []float64{0.1, 0.5, 1},
+	}, []string{"handler", "method"})
 )
 
 // Set records a gauge value without attributes.
@@ -79,37 +102,77 @@ func Set(g metric.Float64Gauge, v float64) { g.Record(context.Background(), v) }
 // Inc increments an API counter.
 func Inc(ctx context.Context, c metric.Int64Counter) { c.Add(ctx, 1) }
 
-// MonitorGauge is a monitor_<name>_result / _duration gauge, labelled with
-// name, family and kind like the Python version.
+// registry is the Prometheus registry served on /prom and /v1/prom.
+var registry = prometheus.NewRegistry()
+
+// monitorMeter only exports through OTLP (see Setup): the Prometheus side of
+// the monitors gauges is registered directly on the registry.
+var monitorMeter metric.Meter = noop.NewMeterProvider().Meter(meterName)
+
+// MonitorGauge holds the monitor_<name>_result / _duration gauges (labels
+// name, family and kind). They're registered on the Prometheus registry
+// directly, not through the OTEL exporter, which would collapse repeated
+// underscores ("a--b" -> monitor_a__b_result must keep its name, as with the
+// Python prometheus_client) and break the existing Grafana dashboards. The
+// same values are pushed through OTLP when it's configured.
 type MonitorGauge struct {
-	Result   metric.Float64Gauge
-	Duration metric.Float64Gauge
+	promResult, promDuration *prometheus.GaugeVec
+	otelResult, otelDuration metric.Float64Gauge
 }
 
 var (
 	monitorsMu sync.Mutex
-	monitors   = map[string]MonitorGauge{}
+	monitors   = map[string]*MonitorGauge{}
 )
 
 // MonitorGauges returns (creating once) the gauges of a monitor.
-func MonitorGauges(name string) MonitorGauge {
+func MonitorGauges(name string) *MonitorGauge {
 	monitorsMu.Lock()
 	defer monitorsMu.Unlock()
 	n := utils.SanitizeMetricName(name)
 	if g, ok := monitors[n]; ok {
 		return g
 	}
-	g := MonitorGauge{
-		Result:   gauge("monitor_"+n+"_result", "monitor "+name+" result"),
-		Duration: gauge("monitor_"+n+"_duration", "monitor "+name+" duration"),
+	labels := []string{"name", "family", "kind"}
+	g := &MonitorGauge{
+		promResult: registerGaugeVec(prometheus.NewGaugeVec(prometheus.GaugeOpts{
+			Name: "monitor_" + n + "_result", Help: "monitor " + name + " result",
+		}, labels)),
+		promDuration: registerGaugeVec(prometheus.NewGaugeVec(prometheus.GaugeOpts{
+			Name: "monitor_" + n + "_duration", Help: "monitor " + name + " duration",
+		}, labels)),
 	}
+	g.otelResult, _ = monitorMeter.Float64Gauge("monitor_"+n+"_result", metric.WithDescription("monitor "+name+" result"))
+	g.otelDuration, _ = monitorMeter.Float64Gauge("monitor_"+n+"_duration", metric.WithDescription("monitor "+name+" duration"))
 	monitors[n] = g
 	return g
 }
 
-// Record sets a monitor gauge for the given labels.
-func Record(g metric.Float64Gauge, v float64, name, family, kind string) {
-	g.Record(context.Background(), v, metric.WithAttributes(
+func registerGaugeVec(g *prometheus.GaugeVec) *prometheus.GaugeVec {
+	if err := registry.Register(g); err != nil {
+		var are prometheus.AlreadyRegisteredError
+		if errors.As(err, &are) {
+			if existing, ok := are.ExistingCollector.(*prometheus.GaugeVec); ok {
+				return existing
+			}
+		}
+	}
+	return g
+}
+
+// Result sets the monitor result (1 healthy, 0 otherwise).
+func (g *MonitorGauge) Result(v float64, name, family string) {
+	g.record(g.promResult, g.otelResult, v, name, family, "result")
+}
+
+// Duration sets the monitor duration in seconds.
+func (g *MonitorGauge) Duration(v float64, name, family string) {
+	g.record(g.promDuration, g.otelDuration, v, name, family, "duration")
+}
+
+func (g *MonitorGauge) record(p *prometheus.GaugeVec, o metric.Float64Gauge, v float64, name, family, kind string) {
+	p.WithLabelValues(name, family, kind).Set(v)
+	o.Record(context.Background(), v, metric.WithAttributes(
 		attribute.String("name", name),
 		attribute.String("family", family),
 		attribute.String("kind", kind),
@@ -122,14 +185,15 @@ type Metrics struct {
 	Shutdown func(context.Context) error
 }
 
-// Setup builds the meter provider: a Prometheus reader on a dedicated
-// registry (plus the Go / process collectors) and, when configured, a
-// periodic OTLP reader.
+// Setup builds the meter provider: a Prometheus reader on the dedicated
+// registry (plus the Go / process collectors and the HTTP metrics) and, when
+// configured, a periodic OTLP reader. A second, OTLP-only, provider carries
+// the monitors gauges.
 func Setup(ctx context.Context, cfg telemetry.Config) (*Metrics, error) {
-	registry := prometheus.NewRegistry()
 	registry.MustRegister(
 		collectors.NewGoCollector(),
 		collectors.NewProcessCollector(collectors.ProcessCollectorOpts{}),
+		httpRequests, httpRequestSize, httpResponseSize, httpDurationHighr, httpDuration,
 	)
 
 	promExporter, err := otelprometheus.New(
@@ -143,6 +207,7 @@ func Setup(ctx context.Context, cfg telemetry.Config) (*Metrics, error) {
 		return nil, fmt.Errorf("metrics: building prometheus exporter: %w", err)
 	}
 
+	shutdowns := []func(context.Context) error{}
 	opts := []sdkmetric.Option{sdkmetric.WithResource(cfg.Resource()), sdkmetric.WithReader(promExporter)}
 	if cfg.Enabled() {
 		exp, err := buildExporter(ctx, cfg)
@@ -150,14 +215,34 @@ func Setup(ctx context.Context, cfg telemetry.Config) (*Metrics, error) {
 			return nil, fmt.Errorf("metrics: building OTLP exporter: %w", err)
 		}
 		opts = append(opts, sdkmetric.WithReader(sdkmetric.NewPeriodicReader(exp, sdkmetric.WithInterval(5*time.Second))))
+
+		monitorsExp, err := buildExporter(ctx, cfg)
+		if err != nil {
+			return nil, fmt.Errorf("metrics: building OTLP exporter: %w", err)
+		}
+		monitorsMP := sdkmetric.NewMeterProvider(
+			sdkmetric.WithResource(cfg.Resource()),
+			sdkmetric.WithReader(sdkmetric.NewPeriodicReader(monitorsExp, sdkmetric.WithInterval(5*time.Second))),
+		)
+		monitorMeter = monitorsMP.Meter(meterName)
+		shutdowns = append(shutdowns, monitorsMP.Shutdown)
 	}
 
 	mp := sdkmetric.NewMeterProvider(opts...)
 	otel.SetMeterProvider(mp)
+	shutdowns = append(shutdowns, mp.Shutdown)
 
 	return &Metrics{
-		Handler:  promhttp.HandlerFor(registry, promhttp.HandlerOpts{Registry: registry}),
-		Shutdown: mp.Shutdown,
+		Handler: promhttp.HandlerFor(registry, promhttp.HandlerOpts{Registry: registry}),
+		Shutdown: func(ctx context.Context) error {
+			var errs []error
+			for _, fn := range shutdowns {
+				if err := fn(ctx); err != nil {
+					errs = append(errs, err)
+				}
+			}
+			return errors.Join(errs...)
+		},
 	}, nil
 }
 
@@ -192,6 +277,7 @@ func buildExporter(ctx context.Context, cfg telemetry.Config) (sdkmetric.Exporte
 type recorder struct {
 	http.ResponseWriter
 	status int
+	size   int
 }
 
 func (r *recorder) WriteHeader(code int) {
@@ -205,32 +291,49 @@ func (r *recorder) Write(b []byte) (int, error) {
 	if r.status == 0 {
 		r.status = http.StatusOK
 	}
-	return r.ResponseWriter.Write(b)
+	n, err := r.ResponseWriter.Write(b)
+	r.size += n
+	return n, err
 }
 
-// Middleware records the HTTP metrics, labelled with the chi route pattern
-// ("none" for an unmatched path) and the grouped status ("2xx"), like
-// prometheus-fastapi-instrumentator did.
+// HandlerLabel is the route template of the request, as the FastAPI
+// instrumentator labelled it ("/v1/health", "/v1/" for the root, "none" for
+// an unmatched path). chi trims the trailing slash of its patterns, so it's
+// restored for the routes declared with one ("/v1/").
+func HandlerLabel(r *http.Request) string {
+	rctx := chi.RouteContext(r.Context())
+	if rctx == nil || rctx.RoutePattern() == "" {
+		return "none"
+	}
+	pattern := rctx.RoutePattern()
+	if strings.HasSuffix(r.URL.Path, "/") && !strings.HasSuffix(pattern, "/") {
+		pattern += "/"
+	}
+	return pattern
+}
+
+// Middleware records the HTTP metrics like prometheus-fastapi-instrumentator
+// did (grouped status "2xx", request size from the Content-Length header).
 func Middleware(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		start := time.Now()
 		rec := &recorder{ResponseWriter: w}
 		next.ServeHTTP(rec, r)
+		elapsed := time.Since(start).Seconds()
 
-		handler := "none"
-		if rctx := chi.RouteContext(r.Context()); rctx != nil && rctx.RoutePattern() != "" {
-			handler = rctx.RoutePattern()
-		}
+		handler := HandlerLabel(r)
 		status := rec.status
 		if status == 0 {
 			status = http.StatusOK
 		}
-		attrs := metric.WithAttributes(
-			attribute.String("handler", handler),
-			attribute.String("method", r.Method),
-			attribute.String("status", strconv.Itoa(status/100)+"xx"),
-		)
-		httpRequests.Add(context.Background(), 1, attrs)
-		httpDuration.Record(context.Background(), time.Since(start).Seconds(), attrs)
+		httpRequests.WithLabelValues(r.Method, strconv.Itoa(status/100)+"xx", handler).Inc()
+		size := 0.0
+		if r.ContentLength > 0 {
+			size = float64(r.ContentLength)
+		}
+		httpRequestSize.WithLabelValues(handler).Observe(size)
+		httpResponseSize.WithLabelValues(handler).Observe(float64(rec.size))
+		httpDurationHighr.Observe(elapsed)
+		httpDuration.WithLabelValues(handler, r.Method).Observe(elapsed)
 	})
 }

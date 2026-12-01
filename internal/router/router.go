@@ -100,8 +100,8 @@ func recoverer(next http.Handler) http.Handler {
 func spanName(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, req *http.Request) {
 		next.ServeHTTP(w, req)
-		if rctx := chi.RouteContext(req.Context()); rctx != nil && rctx.RoutePattern() != "" {
-			trace.SpanFromContext(req.Context()).SetName(req.Method + " " + rctx.RoutePattern())
+		if h := metrics.HandlerLabel(req); h != "none" {
+			trace.SpanFromContext(req.Context()).SetName(req.Method + " " + h)
 		}
 	})
 }

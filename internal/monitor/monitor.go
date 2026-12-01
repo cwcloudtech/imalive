@@ -171,7 +171,7 @@ type vars struct {
 	public   *pyjson.OrderedMap
 	level    string
 	timeout  time.Duration
-	gauges   metrics.MonitorGauge
+	gauges   *metrics.MonitorGauge
 	duration *float64
 }
 
@@ -204,7 +204,7 @@ func (v *vars) result(ok bool) {
 	if ok {
 		val = 1
 	}
-	metrics.Record(v.gauges.Result, val, v.name, v.family, "result")
+	v.gauges.Result(val, v.name, v.family)
 }
 
 // payload builds {"status", "type": "monitor", "time", ["duration"], "message", ...extra, "monitor"}.
@@ -334,7 +334,7 @@ func checkHTTP(ctx context.Context, m Monitor) {
 	defer resp.Body.Close()
 	d := time.Since(start).Seconds()
 	v.duration = &d
-	metrics.Record(v.gauges.Duration, d, v.name, v.family, "duration")
+	v.gauges.Duration(d, v.name, v.family)
 
 	if !CheckStatusCodePattern(resp.StatusCode, expectedCode) {
 		v.fail(ctx, fmt.Sprintf("Not expected status code: expected = %s, actual = %d", expectedCode, resp.StatusCode))

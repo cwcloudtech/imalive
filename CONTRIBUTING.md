@@ -6,6 +6,13 @@ For the developers you can test your changes on the app by running this command:
 docker compose -f docker-compose-local.yml up --build --force-recreate
 ```
 
+Or directly with Go (1.26+):
+
+```shell
+go run .
+go test ./...
+```
+
 You can also run unit tests by running this command:
 
 ```shell

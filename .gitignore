@@ -73,3 +73,8 @@ hs_err_pid*.log
 *.pem
 
 .env
+
+# Go
+/imalive
+*.test
+*.out

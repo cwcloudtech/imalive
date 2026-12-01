@@ -12,7 +12,7 @@ Let your machines sing like Céline Dion `I'm alive!`.
     <img src="./img/celine.jpeg"/>
 </p>
 
-Just a dummy healthcheck api and metric exporter for your nodes. It's also supported by [comwork cloud](https://doc.cloud.comwork.io/docs/tutorials/imalive).
+Just a dummy healthcheck api and metric exporter for your nodes, written in Go (since `5.0.0`, it was previously a Python / FastAPI app: the endpoints, payloads, environment variables and configuration files are unchanged). It's also supported by [comwork cloud](https://doc.cloud.comwork.io/docs/tutorials/imalive).
 
 It provide a http/restful endpoint that you can use as a healthcheck rule to your loadbalancer and also publish a heartbit in stdout (usefull if you collect it in a log/alerting management system such as elasticstack).
 
@@ -60,7 +60,7 @@ Then replace the values (like the `IMALIVE_NODE_NAME` with your node name). Then
 $ docker compose up
 ```
 
-You can check the API on [localhost:8080/docs](http://localhost:8080/docs) to see the Swagger docs.
+You can check the API on [localhost:8080/docs](http://localhost:8080/docs) to see the Swagger docs ([/redoc](http://localhost:8080/redoc) for ReDoc). The OpenAPI 3 spec, generated from the live router with the response bodies, is served on [/openapi.json](http://localhost:8080/openapi.json).
 
 ### Running with K3D (Kubernetes / helm)
 
@@ -95,6 +95,8 @@ curl localhost:8089 -v
 ```
 
 ## Endpoints
+
+Every endpoint is available with and without the `/v1` prefix (`/` and `/v1/` answer the healthcheck). Each response carries an `x-imalive-cid` correlation id header (an incoming valid UUIDv4 `x-imalive-cid` is reused).
 
 ### Healthcheck
 
@@ -172,7 +174,11 @@ You can change `anode` by your node name with the `IMALIVE_NODE_NAME` environmen
 
 ## OpenTelemetry
 
-You can also configure an OTEL Grpc endpoint using the `OTEL_COLLECTOR_ENDPOINT` environment variable.
+You can also configure an OTEL Grpc endpoint using the `OTEL_COLLECTOR_ENDPOINT` environment variable (traces, metrics and logs). Optional settings:
+
+* `OTEL_COLLECTOR_PROTO`: `otlp/grpc` (default) or `otlp/http`
+* `OTEL_COLLECTOR_TLS_CHECK`: `true` to use TLS (`false` by default)
+* `OTEL_COLLECTOR_USERNAME` / `OTEL_COLLECTOR_PASSWORD` (basic auth) or `OTEL_COLLECTOR_AUTH_HEADER` (raw `Authorization` header value)
 
 Here's an example of Prometheus configuration for scrapping the opentelemetry collector metrics:
 
@@ -227,7 +233,7 @@ service:
 
 Imalive is also able to check some http endpoint and log and export metrics (status and duration).
 
-In order to use that, just override the `/app/imalive.yml` with the following content:
+In order to use that, just override the `/app/imalive.yml` (or the file pointed by the optional `IMALIVE_CONFIG_FILE` environment variable) with the following content:
 
 ```yaml
 ---

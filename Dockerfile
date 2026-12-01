@@ -1,10 +1,25 @@
-ARG PYTHON_VERSION=3.14.0-alpine
+ARG GOLANG_VERSION=1.26-alpine
+ARG ALPINE_VERSION=3.22
 
-FROM python:${PYTHON_VERSION} AS api
+FROM golang:${GOLANG_VERSION} AS build
 
-ENV PYTHONUNBUFFERED=1 \
-    PYTHONIOENCODING=UTF-8 \
-    LOG_LEVEL="INFO" \
+WORKDIR /src
+
+COPY go.mod go.sum ./
+RUN go mod download
+
+COPY main.go ./
+COPY internal ./internal
+
+RUN CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /out/imalive .
+
+FROM build AS unit_tests
+
+CMD ["go", "test", "-v", "./..."]
+
+FROM alpine:${ALPINE_VERSION} AS api
+
+ENV LOG_LEVEL="INFO" \
     LISTEN_ADDR="0.0.0.0" \
     LISTEN_PORT=8080 \
     MANIFEST_FILE_PATH=manifest.json \
@@ -12,22 +27,11 @@ ENV PYTHONUNBUFFERED=1 \
 
 WORKDIR /app
 
-COPY requirements.txt /app/requirements.txt
+RUN apk add --no-cache ca-certificates tzdata
 
-RUN apk add --no-cache libstdc++ && \
-    apk add --no-cache --virtual .build-deps gcc g++ musl-dev linux-headers && \
-    pip install --upgrade pip && \
-    pip install -r requirements.txt && \
-    apk del .build-deps
-
-COPY . /app/
+COPY --from=build /out/imalive /app/imalive
+COPY imalive.yml manifest.json /app/
 
 EXPOSE 8080
 
-CMD ["python3", "src/app.py"]
-
-FROM api AS unit_tests
-
-WORKDIR /app/src
-
-CMD ["python", "-m", "unittest", "discover", "-s", "./tests", "-p", "test_*.py", "-v"]
+CMD ["/app/imalive"]

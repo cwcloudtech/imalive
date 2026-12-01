@@ -23,7 +23,10 @@ api_x86:
     changes: &build_trigger
       - .gitlab-ci.yml
       - imalive.yml
-      - src/**/*
+      - main.go
+      - go.mod
+      - go.sum
+      - internal/**/*
       - ci/*
       - docker-compose-build-x86.yml
       - Dockerfile

@@ -48,7 +48,7 @@ unit_test:
     - training_unittest
 
 # Once the image is delivered: set imalive_api_version in the infrastructure
-# repositories (ci/upgrades/<branch>.json; needs GIT_CWCLOUD_CREDENTIALS).
+# repositories (ci/upgrades/<branch>.json; needs GIT_CWCLOUD_CREDENTIALS and GIT_INOVSHOP_CREDENTIALS).
 deploy:
   stage: deploy
   needs:

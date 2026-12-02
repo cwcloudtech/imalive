@@ -22,5 +22,137 @@
         "cred": "GIT_CWCLOUD_CREDENTIALS",
         "name": "infra-playbook",
         "yaml_path": "roles/imalive/defaults/main.yml"
+    },
+    {
+        "git": "https://$$CREDS@gitlab.com/supertec-alpha/devops/infra-backbone.git",
+        "cred": "GIT_INOVSHOP_CREDENTIALS",
+        "name": "supertec-infra-backbone",
+        "yaml_path": "roles/imalive/defaults/main.yml"
+    },
+    {
+        "git": "https://$$CREDS@gitlab.com/supertec-alpha/devops/dynamic/amazon-italy-prod-infra-almalnx.git",
+        "cred": "GIT_INOVSHOP_CREDENTIALS",
+        "name": "amazon-italy-prod-infra-almalnx",
+        "yaml_path": "roles/imalive/defaults/main.yml"
+    },
+    {
+        "git": "https://$$CREDS@gitlab.com/supertec-alpha/devops/dynamic/core-infra.git",
+        "cred": "GIT_INOVSHOP_CREDENTIALS",
+        "name": "core-infra",
+        "yaml_path": "roles/imalive/defaults/main.yml"
+    },
+    {
+        "git": "https://$$CREDS@gitlab.com/supertec-alpha/devops/dynamic/galaxy-bridge-infra.git",
+        "cred": "GIT_INOVSHOP_CREDENTIALS",
+        "name": "galaxy-bridge-infra",
+        "yaml_path": "roles/imalive/defaults/main.yml"
+    },
+    {
+        "git": "https://$$CREDS@gitlab.com/supertec-alpha/devops/dynamic/inovchoice-infra.git",
+        "cred": "GIT_INOVSHOP_CREDENTIALS",
+        "name": "inovchoice-infra",
+        "yaml_path": "roles/imalive/defaults/main.yml"
+    },
+    {
+        "git": "https://$$CREDS@gitlab.com/supertec-alpha/devops/dynamic/inovgen-infra.git",
+        "cred": "GIT_INOVSHOP_CREDENTIALS",
+        "name": "inovgen-infra",
+        "yaml_path": "roles/imalive/defaults/main.yml"
+    },
+    {
+        "git": "https://$$CREDS@gitlab.com/supertec-alpha/devops/dynamic/inovhub-infra.git",
+        "cred": "GIT_INOVSHOP_CREDENTIALS",
+        "name": "inovhub-infra",
+        "yaml_path": "roles/imalive/defaults/main.yml"
+    },
+    {
+        "git": "https://$$CREDS@gitlab.com/supertec-alpha/devops/dynamic/inovhub-infra-almalnx.git",
+        "cred": "GIT_INOVSHOP_CREDENTIALS",
+        "name": "inovhub-infra-almalnx",
+        "yaml_path": "roles/imalive/defaults/main.yml"
+    },
+    {
+        "git": "https://$$CREDS@gitlab.com/supertec-alpha/devops/dynamic/inovpricetag-infra.git",
+        "cred": "GIT_INOVSHOP_CREDENTIALS",
+        "name": "inovpricetag-infra",
+        "yaml_path": "roles/imalive/defaults/main.yml"
+    },
+    {
+        "git": "https://$$CREDS@gitlab.com/supertec-alpha/devops/dynamic/inovpricetag-infra-almalnx.git",
+        "cred": "GIT_INOVSHOP_CREDENTIALS",
+        "name": "inovpricetag-infra-almalnx",
+        "yaml_path": "roles/imalive/defaults/main.yml"
+    },
+    {
+        "git": "https://$$CREDS@gitlab.com/supertec-alpha/devops/dynamic/inovshop-website-dev-infra.git",
+        "cred": "GIT_INOVSHOP_CREDENTIALS",
+        "name": "inovshop-website-dev-infra",
+        "yaml_path": "roles/imalive/defaults/main.yml"
+    },
+    {
+        "git": "https://$$CREDS@gitlab.com/supertec-alpha/devops/dynamic/inovshop-website-prod-infra.git",
+        "cred": "GIT_INOVSHOP_CREDENTIALS",
+        "name": "inovshop-website-prod-infra",
+        "yaml_path": "roles/imalive/defaults/main.yml"
+    },
+    {
+        "git": "https://$$CREDS@gitlab.com/supertec-alpha/devops/dynamic/linvosges-sidi-prod-infra.git",
+        "cred": "GIT_INOVSHOP_CREDENTIALS",
+        "name": "linvosges-sidi-prod-infra",
+        "yaml_path": "roles/imalive/defaults/main.yml"
+    },
+    {
+        "git": "https://$$CREDS@gitlab.com/supertec-alpha/devops/dynamic/loreal-next-infra.git",
+        "cred": "GIT_INOVSHOP_CREDENTIALS",
+        "name": "loreal-next-infra",
+        "yaml_path": "roles/imalive/defaults/main.yml"
+    },
+    {
+        "git": "https://$$CREDS@gitlab.com/supertec-alpha/devops/dynamic/loreal-next-infra-almalnx.git",
+        "cred": "GIT_INOVSHOP_CREDENTIALS",
+        "name": "loreal-next-infra-almalnx",
+        "yaml_path": "roles/imalive/defaults/main.yml"
+    },
+    {
+        "git": "https://$$CREDS@gitlab.com/supertec-alpha/devops/dynamic/oudini-next-infra.git",
+        "cred": "GIT_INOVSHOP_CREDENTIALS",
+        "name": "oudini-next-infra",
+        "yaml_path": "roles/imalive/defaults/main.yml"
+    },
+    {
+        "git": "https://$$CREDS@gitlab.com/supertec-alpha/devops/dynamic/oudini-next-infra-almalnx.git",
+        "cred": "GIT_INOVSHOP_CREDENTIALS",
+        "name": "oudini-next-infra-almalnx",
+        "yaml_path": "roles/imalive/defaults/main.yml"
+    },
+    {
+        "git": "https://$$CREDS@gitlab.com/supertec-alpha/devops/dynamic/oudini-next-staging-infra.git",
+        "cred": "GIT_INOVSHOP_CREDENTIALS",
+        "name": "oudini-next-staging-infra",
+        "yaml_path": "roles/imalive/defaults/main.yml"
+    },
+    {
+        "git": "https://$$CREDS@gitlab.com/supertec-alpha/devops/dynamic/sidi-dev-infra-almalnx.git",
+        "cred": "GIT_INOVSHOP_CREDENTIALS",
+        "name": "sidi-dev-infra-almalnx",
+        "yaml_path": "roles/imalive/defaults/main.yml"
+    },
+    {
+        "git": "https://$$CREDS@gitlab.com/supertec-alpha/devops/dynamic/sidi-dev-infra-v2.git",
+        "cred": "GIT_INOVSHOP_CREDENTIALS",
+        "name": "sidi-dev-infra-v2",
+        "yaml_path": "roles/imalive/defaults/main.yml"
+    },
+    {
+        "git": "https://$$CREDS@gitlab.com/supertec-alpha/devops/dynamic/sidi-prod-infra-almalnx.git",
+        "cred": "GIT_INOVSHOP_CREDENTIALS",
+        "name": "sidi-prod-infra-almalnx",
+        "yaml_path": "roles/imalive/defaults/main.yml"
+    },
+    {
+        "git": "https://$$CREDS@gitlab.com/supertec-alpha/devops/dynamic/tabshop-sidi-prod-infra.git",
+        "cred": "GIT_INOVSHOP_CREDENTIALS",
+        "name": "tabshop-sidi-prod-infra",
+        "yaml_path": "roles/imalive/defaults/main.yml"
     }
 ]

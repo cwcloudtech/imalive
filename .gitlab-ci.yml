@@ -2,6 +2,7 @@ stages:
   - publish
   - deliver
   - test
+  - deploy
 
 mirror:
   stage: publish
@@ -27,7 +28,7 @@ api_x86:
       - go.mod
       - go.sum
       - internal/**/*
-      - ci/*
+      - ci/**/*
       - docker-compose-build-x86.yml
       - Dockerfile
       - VERSION
@@ -45,3 +46,18 @@ unit_test:
     changes: *build_trigger
   tags:
     - training_unittest
+
+# Once the image is delivered: set imalive_api_version in the infrastructure
+# repositories (ci/upgrades/<branch>.json; needs GIT_CWCLOUD_CREDENTIALS).
+deploy:
+  stage: deploy
+  needs:
+    - api_x86
+  script:
+    - ./ci/deploy.sh
+  only:
+    refs:
+      - /^(main.*)$/
+    changes: *build_trigger
+  tags:
+    - imalive

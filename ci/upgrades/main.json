@@ -1,0 +1,26 @@
+[
+    {
+        "git": "https://$$CREDS@gitlab.cwcloud.tech/comwork/infrastructure/dynamic/infra-backbone.git",
+        "cred": "GIT_CWCLOUD_CREDENTIALS",
+        "name": "infra-backbone",
+        "yaml_path": "roles/imalive/defaults/main.yml"
+    },
+    {
+        "git": "https://$$CREDS@gitlab.cwcloud.tech/comwork/tn-infra/dynamic/jsa-infra.git",
+        "cred": "GIT_CWCLOUD_CREDENTIALS",
+        "name": "jsa-infra",
+        "yaml_path": "roles/imalive/defaults/main.yml"
+    },
+    {
+        "git": "https://$$CREDS@gitlab.cwcloud.tech/comwork/tn-infra/dynamic/prima-infra.git",
+        "cred": "GIT_CWCLOUD_CREDENTIALS",
+        "name": "prima-infra",
+        "yaml_path": "roles/imalive/defaults/main.yml"
+    },
+    {
+        "git": "https://$$CREDS@gitlab.cwcloud.tech/comwork/infrastructure/infra-playbook.git",
+        "cred": "GIT_CWCLOUD_CREDENTIALS",
+        "name": "infra-playbook",
+        "yaml_path": "roles/imalive/defaults/main.yml"
+    }
+]

@@ -54,18 +54,6 @@
         "yaml_path": "roles/imalive/defaults/main.yml"
     },
     {
-        "git": "https://$$CREDS@gitlab.com/supertec-alpha/devops/dynamic/inovchoice-infra.git",
-        "cred": "GIT_INOVSHOP_CREDENTIALS",
-        "name": "inovchoice-infra",
-        "yaml_path": "roles/imalive/defaults/main.yml"
-    },
-    {
-        "git": "https://$$CREDS@gitlab.com/supertec-alpha/devops/dynamic/inovgen-infra.git",
-        "cred": "GIT_INOVSHOP_CREDENTIALS",
-        "name": "inovgen-infra",
-        "yaml_path": "roles/imalive/defaults/main.yml"
-    },
-    {
         "git": "https://$$CREDS@gitlab.com/supertec-alpha/devops/dynamic/inovhub-infra.git",
         "cred": "GIT_INOVSHOP_CREDENTIALS",
         "name": "inovhub-infra",

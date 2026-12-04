@@ -90,3 +90,18 @@ func TestOpenAPIDocumentsEveryRoute(t *testing.T) {
 		}
 	}
 }
+
+func TestFavicon(t *testing.T) {
+	h := newHandler()
+	for _, p := range []string{"/favicon.ico", "/favicon.png"} {
+		rec := do(h, http.MethodGet, p)
+		if rec.Code != 200 || rec.Header().Get("Content-Type") != "image/png" || !strings.HasPrefix(rec.Body.String(), "\x89PNG") {
+			t.Errorf("%s: %d %s", p, rec.Code, rec.Header().Get("Content-Type"))
+		}
+	}
+	for _, p := range []string{"/docs", "/redoc"} {
+		if body := do(h, http.MethodGet, p).Body.String(); !strings.Contains(body, `rel="icon" type="image/png" href="/favicon.png"`) {
+			t.Errorf("%s doesn't link the favicon", p)
+		}
+	}
+}

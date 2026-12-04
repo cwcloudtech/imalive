@@ -10,7 +10,7 @@ import (
 )
 
 // DocsRoutes are the documentation routes, left out of the spec (like FastAPI).
-var DocsRoutes = map[string]bool{"/docs": true, "/redoc": true, "/openapi.json": true}
+var DocsRoutes = map[string]bool{"/docs": true, "/redoc": true, "/openapi.json": true, "/favicon.ico": true, "/favicon.png": true}
 
 // CIDParam / CIDHeader document the correlation id handled by the cid middleware.
 var (
@@ -72,6 +72,7 @@ const swaggerUIPage = `<!doctype html>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Imalive API Documentation - Swagger UI</title>
+  <link rel="icon" type="image/png" href="/favicon.png" />
   <link rel="stylesheet" href="https://unpkg.com/swagger-ui-dist@5.17.14/swagger-ui.css" />
 </head>
 <body>
@@ -95,6 +96,7 @@ const redocPage = `<!doctype html>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Imalive API Documentation - ReDoc</title>
+  <link rel="icon" type="image/png" href="/favicon.png" />
 </head>
 <body>
   <redoc spec-url="/openapi.json"></redoc>

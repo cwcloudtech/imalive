@@ -7,6 +7,7 @@
 //	GET  /metrics, /v1/metrics            node metrics (JSON)
 //	GET  /prom, /v1/prom                  Prometheus metrics
 //	GET  /docs, /redoc, /openapi.json     documentation
+//	GET  /favicon.ico, /favicon.png       documentation pages icon
 package router
 
 import (
@@ -53,6 +54,8 @@ func New(prom http.Handler, version string) http.Handler {
 	r.Get("/openapi.json", handlers.NewOpenAPIHandler(spec))
 	r.Get("/docs", handlers.SwaggerUI)
 	r.Get("/redoc", handlers.ReDoc)
+	r.Get("/favicon.ico", handlers.Favicon)
+	r.Get("/favicon.png", handlers.Favicon)
 
 	return otelhttp.NewHandler(r, "imalive")
 }

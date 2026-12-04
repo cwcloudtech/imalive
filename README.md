@@ -9,7 +9,9 @@
 Let your machines sing like Céline Dion `I'm alive!`.
 
 <p align="center">
-    <img src="./img/celine.jpeg"/>
+    <img src="./img/celine.jpeg" alt="Céline Dion singing on stage" width="600"/>
+    <br/>
+    <sub>Céline Dion performing "Taking Chances", Montreal, 2008. Photo by <a href="https://www.flickr.com/photos/anirudhkoul/2814947478/">Anirudh Koul</a>, <a href="https://creativecommons.org/licenses/by/2.0/">CC BY 2.0</a>, via <a href="https://commons.wikimedia.org/wiki/File:Celine_Dion_Concert_Singing_%27Taking_Chances%27_2008.jpg">Wikimedia Commons</a>, resized.</sub>
 </p>
 
 Just a dummy healthcheck api and metric exporter for your nodes, written in Go (since `5.0.0`, it was previously a Python / FastAPI app: the endpoints, payloads, environment variables and configuration files are unchanged). It's also supported by [CWCloud](https://www.cwcloud.tech/docs/tutorials/observability/imalive).

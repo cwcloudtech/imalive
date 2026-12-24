@@ -34,7 +34,7 @@ And can also send the metrics and some traces through OTLP/Grpc. Here's example 
 
 ## Git repositories
 
-* Main repo: https://gitlab.comwork.io/oss/imalive
+* Main repo: https://gitness.cwcloud.tech/oss/imalive
 * Github mirror: https://github.com/comworkio/imalive.git
 * Gitlab mirror: https://gitlab.com/cwcloudtech/imalive.git
 

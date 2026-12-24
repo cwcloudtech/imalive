@@ -36,7 +36,7 @@ And can also send the metrics and some traces through OTLP/Grpc. Here's example 
 
 * Main repo: https://gitlab.comwork.io/oss/imalive
 * Github mirror: https://github.com/comworkio/imalive.git
-* Gitlab mirror: https://gitlab.com/ineumann/imalive.git
+* Gitlab mirror: https://gitlab.com/cwcloudtech/imalive.git
 
 ## Image on the dockerhub
 

@@ -2,7 +2,6 @@ stages:
   - publish
   - deliver
   - test
-  - deploy
 
 mirror:
   stage: publish
@@ -13,6 +12,8 @@ mirror:
   tags:
     - mirror
 
+# Once the pipeline is all green, the GitOps bump rules of the project on Gitness set the version
+# of the VERSION file in the infrastructure repositories
 api_x86:
   stage: deliver
   script:
@@ -46,18 +47,3 @@ unit_test:
     changes: *build_trigger
   tags:
     - training_unittest
-
-# Once the image is delivered: set imalive_api_version in the infrastructure
-# repositories (ci/upgrades/<branch>.json; needs GIT_CWCLOUD_CREDENTIALS and GIT_INOVSHOP_CREDENTIALS).
-deploy:
-  stage: deploy
-  needs:
-    - api_x86
-  script:
-    - ./ci/deploy.sh
-  only:
-    refs:
-      - /^(main.*)$/
-    changes: *build_trigger
-  tags:
-    - imalive

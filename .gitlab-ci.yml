@@ -1,16 +1,6 @@
 stages:
-  - publish
   - deliver
   - test
-
-mirror:
-  stage: publish
-  script:
-    - setsid ./ci/mirror.sh
-  only:
-    - /^(main.*)$/
-  tags:
-    - mirror
 
 # Once the pipeline is all green, the GitOps bump rules of the project on Gitness set the version
 # of the VERSION file in the infrastructure repositories

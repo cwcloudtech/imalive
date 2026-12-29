@@ -13,7 +13,7 @@ api_x86:
     refs:
       - /^(main.*)$/
     changes: &build_trigger
-      - .gitlab-ci.yml
+      - .gitness-ci.yml
       - imalive.yml
       - main.go
       - go.mod

@@ -57,7 +57,9 @@ func New(prom http.Handler, version string) http.Handler {
 	r.Get("/favicon.ico", handlers.Favicon)
 	r.Get("/favicon.png", handlers.Favicon)
 
-	return otelhttp.NewHandler(r, "imalive")
+	// The server name is fixed: by default it is the Host header, a series of the
+	// metrics for each value a client sends.
+	return otelhttp.NewHandler(r, "imalive", otelhttp.WithServerName("imalive"))
 }
 
 // notFound answers {"detail": "Not Found"}, except when the same path with

@@ -11,6 +11,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"log/slog"
 	"net/http"
 	"strconv"
 	"strings"
@@ -233,7 +234,9 @@ func Setup(ctx context.Context, cfg telemetry.Config) (*Metrics, error) {
 	shutdowns = append(shutdowns, mp.Shutdown)
 
 	return &Metrics{
-		Handler: promhttp.HandlerFor(registry, promhttp.HandlerOpts{Registry: registry}),
+		// A series that can't be served is logged and left out, the others are served.
+		Handler: promhttp.HandlerFor(registry, promhttp.HandlerOpts{Registry: registry, ErrorHandling: promhttp.ContinueOnError,
+			ErrorLog: slog.NewLogLogger(slog.Default().Handler(), slog.LevelError)}),
 		Shutdown: func(ctx context.Context) error {
 			var errs []error
 			for _, fn := range shutdowns {
@@ -312,6 +315,16 @@ func HandlerLabel(r *http.Request) string {
 	return pattern
 }
 
+// metricMethod keeps the metrics' methods to the known ones (a client can send
+// any word as a method, and each would be a series).
+func metricMethod(m string) string {
+	switch m {
+	case http.MethodGet, http.MethodHead, http.MethodPost, http.MethodPut, http.MethodPatch, http.MethodDelete, http.MethodOptions, http.MethodConnect, http.MethodTrace:
+		return m
+	}
+	return "OTHER"
+}
+
 // Middleware records the HTTP metrics like prometheus-fastapi-instrumentator
 // did (grouped status "2xx", request size from the Content-Length header).
 func Middleware(next http.Handler) http.Handler {
@@ -326,7 +339,7 @@ func Middleware(next http.Handler) http.Handler {
 		if status == 0 {
 			status = http.StatusOK
 		}
-		httpRequests.WithLabelValues(r.Method, strconv.Itoa(status/100)+"xx", handler).Inc()
+		httpRequests.WithLabelValues(metricMethod(r.Method), strconv.Itoa(status/100)+"xx", handler).Inc()
 		size := 0.0
 		if r.ContentLength > 0 {
 			size = float64(r.ContentLength)
@@ -334,6 +347,6 @@ func Middleware(next http.Handler) http.Handler {
 		httpRequestSize.WithLabelValues(handler).Observe(size)
 		httpResponseSize.WithLabelValues(handler).Observe(float64(rec.size))
 		httpDurationHighr.Observe(elapsed)
-		httpDuration.WithLabelValues(handler, r.Method).Observe(elapsed)
+		httpDuration.WithLabelValues(handler, metricMethod(r.Method)).Observe(elapsed)
 	})
 }

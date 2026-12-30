@@ -28,6 +28,10 @@ const (
 	limitSize = 2000
 )
 
+// slackEscape keeps the text of a user from being read as a mention or a link:
+// "<!channel>" would ping everyone.
+var slackEscape = strings.NewReplacer("&", "&amp;", "<", "&lt;", ">", "&gt;")
+
 // Webhook posts Slack-format attachments to a Discord or Slack webhook.
 type Webhook struct {
 	url      string
@@ -35,6 +39,8 @@ type Webhook struct {
 	http     *http.Client
 	// extra fields added to the payload (Slack channel / icon_emoji).
 	extra [][2]string
+	// escape is nil for Discord, which shows the text as it is.
+	escape *strings.Replacer
 }
 
 func newWebhook(tpl, token string, extra ...[2]string) *Webhook {
@@ -52,9 +58,11 @@ func NewDiscord(token string) *Webhook { return newWebhook(DiscordWebhookTpl, to
 // NewSlack builds the Slack transport from a webhook token, with the
 // SLACK_CHANNEL / SLACK_EMOJI settings.
 func NewSlack(token string) *Webhook {
-	return newWebhook(SlackWebhookTpl, token,
+	w := newWebhook(SlackWebhookTpl, token,
 		[2]string{"channel", os.Getenv("SLACK_CHANNEL")},
 		[2]string{"icon_emoji", os.Getenv("SLACK_EMOJI")})
+	w.escape = slackEscape
+	return w
 }
 
 // Enabled reports whether the transport will actually call the webhook.
@@ -69,6 +77,9 @@ func (w *Webhook) Send(ctx context.Context, color, title, text, username string)
 	}
 	if len(text) > limitSize {
 		text = text[:limitSize]
+	}
+	if w.escape != nil {
+		title, text = w.escape.Replace(title), w.escape.Replace(text)
 	}
 	payload := pyjson.New().
 		Set("attachments", []any{pyjson.New().Set("color", color).Set("text", text).Set("title", title)}).
